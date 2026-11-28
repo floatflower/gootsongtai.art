@@ -7,7 +7,6 @@ const KNOB = 36;
 
 /**
  * 分段式滑桿：共 `steps` 格（預設 5），左邊到旋鈕之間會填色。
- * 加上 data-no-flip，讓外層 PageFlipper 不會把拖曳當成翻頁手勢。
  */
 export function StepSlider({
   value,
@@ -62,7 +61,6 @@ export function StepSlider({
   return (
     <div
       ref={trackRef}
-      data-no-flip
       role="slider"
       tabIndex={0}
       aria-label={label}
@@ -101,6 +99,55 @@ export function StepSlider({
         style={{ left: positionOf(value), width: KNOB, height: KNOB }}
       >
         <span className="size-3 rounded-full bg-[#4fa3c4]" />
+      </div>
+    </div>
+  );
+}
+
+/** 縮小版旋鈕直徑（px） */
+const MINI_KNOB = 16;
+
+/**
+ * StepSlider 的縮小唯讀版：外觀相同但較細、較小，只用來顯示已選的值，不能操作。
+ */
+export function StepSliderReadout({
+  value,
+  steps = 5,
+  label,
+}: {
+  value: number;
+  steps?: number;
+  label: string;
+}) {
+  const max = steps - 1;
+  const positionOf = (i: number) =>
+    `calc(${MINI_KNOB / 2}px + (100% - ${MINI_KNOB}px) * ${i / max})`;
+
+  return (
+    <div
+      role="img"
+      aria-label={`${label}: ${value + 1} / ${steps}`}
+      className="relative h-3 w-full rounded-full bg-white shadow-[0_3px_8px_rgba(0,0,0,0.10)]"
+    >
+      {/* 凹槽 */}
+      <div className="absolute inset-[3px] rounded-full bg-[#e4e4ea] shadow-[inset_0_1px_2px_rgba(0,0,0,0.18)]" />
+
+      {/* 填色 */}
+      <div
+        className="absolute bottom-[3px] left-[3px] top-[3px] rounded-full bg-linear-to-r from-[#4fa3c4] to-[#93dfc0]"
+        style={{ width: `calc(${positionOf(value)} - 3px)` }}
+      />
+
+      {/* 旋鈕 */}
+      <div
+        className="absolute top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white shadow-[0_2px_5px_rgba(0,0,0,0.25)]"
+        style={{
+          left: positionOf(value),
+          width: MINI_KNOB,
+          height: MINI_KNOB,
+        }}
+      >
+        <span className="size-1.5 rounded-full bg-[#4fa3c4]" />
       </div>
     </div>
   );
