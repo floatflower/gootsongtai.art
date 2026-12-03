@@ -2,11 +2,13 @@
 
 import { useState, type ReactNode } from "react";
 import { BubbleChoices, type BubbleOption } from "./bubble-choices";
+import { SoundPlayer } from "./sound-player";
 import { StepSlider, StepSliderReadout } from "./step-slider";
 
 const SLIDER_STEPS = 5;
-/** 泡泡題最多可選幾個 */
-const MAX_CHOICES = 3;
+/** 泡泡題最多可選幾個（第二題、第三題） */
+const MAX_SOUND_RESPONSES = 2;
+const MAX_SOUND_ACTIONS = 3;
 /** 翻頁動畫時間（ms） */
 const FLIP_DURATION = 900;
 /** 進出確認頁的淡入淡出時間（ms） */
@@ -125,14 +127,15 @@ export function QuestionCards() {
 
     <Card
       key="sound"
-      title="What does a sound do to you before you know its source?"
-      subtitle="Listen before the source is revealed. Choose what happens first, then add any other responses."
+      title="How do you react before knowing its source?"
+      subtitle="Select your immediate (multiple) reactions."
     >
       <BubbleChoices
         options={SOUND_RESPONSES}
         selected={soundResponses}
         onChange={setSoundResponses}
-        max={MAX_CHOICES}
+        max={MAX_SOUND_RESPONSES}
+        center={<SoundPlayer active={current === 1} />}
       />
     </Card>,
 
@@ -145,7 +148,7 @@ export function QuestionCards() {
         options={SOUND_ACTIONS}
         selected={soundActions}
         onChange={setSoundActions}
-        max={MAX_CHOICES}
+        max={MAX_SOUND_ACTIONS}
       />
     </Card>,
   ];
@@ -280,7 +283,8 @@ export function QuestionCards() {
         <div className="justify-self-center">
           {counter !== null && (
             <span className="text-[10px] font-black uppercase tracking-[0.25em] text-neutral-400">
-              {counter} / {MAX_CHOICES}
+              {counter} /{" "}
+              {current === 1 ? MAX_SOUND_RESPONSES : MAX_SOUND_ACTIONS}
             </span>
           )}
         </div>

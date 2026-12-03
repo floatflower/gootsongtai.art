@@ -62,7 +62,7 @@ export default function RootLayout({
       <head>
         <link
           rel="stylesheet"
-          href="https://cdn.vash.network/fontawesome/6.6.0/css/all.css"
+          href="/fontawesome/css/all.min.css"
         />
       </head>
       <body className="min-h-full flex flex-col">{children}</body>

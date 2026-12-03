@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, type PointerEvent } from "react";
+import { useRef, type PointerEvent, type ReactNode } from "react";
 
 /** 泡泡在容器中的位置（中心點，%）與大小，依選項數量決定排列 */
 const LAYOUTS: Record<
@@ -30,6 +30,15 @@ const LAYOUTS: Record<
   },
 };
 
+/** 正中間有東西（`center`）時改用的排列：五顆圍成一圈，頂點朝上 */
+const RING_LAYOUT = {
+  size: "size-[clamp(5.5rem,26vmin,8.5rem)]",
+  positions: [-90, -18, 54, 126, 198].map((deg) => ({
+    x: 50 + 36 * Math.cos((deg * Math.PI) / 180),
+    y: 50 + 37 * Math.sin((deg * Math.PI) / 180),
+  })),
+};
+
 /** 每顆泡泡的漂浮節奏錯開，看起來才不會整齊劃一 */
 const FLOATS = [
   { duration: 6.5, delay: 0 },
@@ -49,22 +58,25 @@ export type BubbleOption = { id: string; label: string };
 /**
  * 漂浮泡泡複選題：`selected` 依點選順序排列（第一個就是「第一反應」），最多 `max` 個。
  * 滑鼠靠近時：被指到的泡泡會被吸過去並放大、高光跟著游標走；周圍的泡泡會被推開。
- * 目前支援 4 或 5 個選項（見 LAYOUTS）。
+ * 目前支援 4 或 5 個選項（見 LAYOUTS）；傳入 `center` 時五個選項會圍著它排成一圈。
  */
 export function BubbleChoices({
   options,
   selected,
   onChange,
   max = 3,
+  center,
 }: {
   options: readonly BubbleOption[];
   selected: readonly string[];
   onChange: (selected: string[]) => void;
   max?: number;
+  /** 放在正中間的內容（例如播放按鈕） */
+  center?: ReactNode;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const full = selected.length >= max;
-  const layout = LAYOUTS[options.length] ?? LAYOUTS[5];
+  const layout = center ? RING_LAYOUT : (LAYOUTS[options.length] ?? LAYOUTS[5]);
 
   const toggle = (id: string) => {
     if (selected.includes(id)) onChange(selected.filter((s) => s !== id));
@@ -144,6 +156,12 @@ export function BubbleChoices({
         }
       `}</style>
 
+      {center && (
+        <div className="absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2">
+          {center}
+        </div>
+      )}
+
       {options.slice(0, layout.positions.length).map((option, i) => {
         const order = selected.indexOf(option.id);
         const isSelected = order !== -1;
@@ -154,8 +172,8 @@ export function BubbleChoices({
             data-slot
             className={`te-bubble-slot absolute -translate-x-1/2 -translate-y-1/2 ${layout.size}`}
             style={{
-              left: `${layout.positions[i].x}%`,
-              top: `${layout.positions[i].y}%`,
+              left: `${layout.positions[i].x.toFixed(2)}%`,
+              top: `${layout.positions[i].y.toFixed(2)}%`,
             }}
           >
             {/* 滑鼠推開 / 吸引的位移 */}
