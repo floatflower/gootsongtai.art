@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { SnapEnabler } from "./_components/snap-enabler";
+import { FluidBackground } from "./_components/fluid-background";
 import { QuestionCards } from "./_components/question-cards";
 import { routes } from "@/lib/routes";
 
@@ -42,18 +43,22 @@ export default function TransparentEchosPage() {
     <div className="relative min-h-screen font-sans">
       <SnapEnabler />
 
-      {/* Fixed background */}
+      {/* 固定背景：下面是靜態圖（後備），上面是會被游標推開的流體版本 */}
       <div
-        className="fixed inset-0 -z-20"
-        style={{ backgroundColor: "#f0ede8" }}
+        className="fixed inset-0 -z-20 bg-cover bg-center"
+        style={{
+          backgroundColor: "#dfe6ee",
+          backgroundImage: "url('/images/transparent-echos/page-bg.webp')",
+        }}
       />
+      <FluidBackground src="/images/transparent-echos/page-bg.webp" />
 
       {/* Nav */}
       <nav
         className="fixed top-0 left-0 right-0 z-50 px-8 py-6 pb-8 flex justify-end gap-8"
         style={{
           background:
-            "linear-gradient(to bottom, #f0ede8cc 0%, transparent 100%)",
+            "linear-gradient(to bottom, rgba(255,255,255,0.6) 0%, transparent 100%)",
         }}
       >
         {navRoutes.map((r) => (

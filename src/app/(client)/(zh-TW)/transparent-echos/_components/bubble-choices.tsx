@@ -30,22 +30,26 @@ const LAYOUTS: Record<
   },
 };
 
-/** 正中間有東西（`center`）時改用的排列：五顆圍成一圈，頂點朝上 */
-const RING_LAYOUT = {
-  size: "size-[clamp(5.5rem,26vmin,8.5rem)]",
-  positions: [-90, -18, 54, 126, 198].map((deg) => ({
-    x: 50 + 36 * Math.cos((deg * Math.PI) / 180),
-    y: 50 + 37 * Math.sin((deg * Math.PI) / 180),
-  })),
-};
+/** 正中間有東西（`center`）時改用的排列：選項圍成一圈，第一顆在正上方 */
+const ringLayout = (count: number) => ({
+  // 顆數越多泡泡越小，才不會互相擠到
+  size:
+    count >= 6
+      ? "size-[clamp(5rem,23vmin,8rem)]"
+      : "size-[clamp(5.5rem,26vmin,8.5rem)]",
+  positions: Array.from({ length: count }, (_, i) => {
+    const angle = ((-90 + (i * 360) / count) * Math.PI) / 180;
+    return { x: 50 + 36 * Math.cos(angle), y: 50 + 37 * Math.sin(angle) };
+  }),
+});
 
-/** 每顆泡泡的漂浮節奏錯開，看起來才不會整齊劃一 */
 const FLOATS = [
   { duration: 6.5, delay: 0 },
   { duration: 7.8, delay: -2.1 },
   { duration: 5.9, delay: -1.2 },
   { duration: 8.4, delay: -3.4 },
   { duration: 7.1, delay: -0.6 },
+  { duration: 6.2, delay: -4.0 },
 ];
 
 /** 滑鼠影響範圍（px）與推開 / 吸引的強度 */
@@ -58,7 +62,8 @@ export type BubbleOption = { id: string; label: string };
 /**
  * 漂浮泡泡複選題：`selected` 依點選順序排列（第一個就是「第一反應」），最多 `max` 個。
  * 滑鼠靠近時：被指到的泡泡會被吸過去並放大、高光跟著游標走；周圍的泡泡會被推開。
- * 目前支援 4 或 5 個選項（見 LAYOUTS）；傳入 `center` 時五個選項會圍著它排成一圈。
+ * 沒有 `center` 時支援 4 或 5 個選項（見 LAYOUTS）；傳入 `center` 時選項會圍著它排成一圈，顆數不限。
+ * `max` 為 1 時是單選。
  */
 export function BubbleChoices({
   options,
@@ -76,10 +81,15 @@ export function BubbleChoices({
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const full = selected.length >= max;
-  const layout = center ? RING_LAYOUT : (LAYOUTS[options.length] ?? LAYOUTS[5]);
+  const layout = center
+    ? ringLayout(options.length)
+    : (LAYOUTS[options.length] ?? LAYOUTS[5]);
+  /** 單選：點別顆就直接換過去，不需要先取消，也不顯示順序編號 */
+  const single = max === 1;
 
   const toggle = (id: string) => {
     if (selected.includes(id)) onChange(selected.filter((s) => s !== id));
+    else if (single) onChange([id]);
     else if (!full) onChange([...selected, id]);
   };
 
@@ -165,7 +175,7 @@ export function BubbleChoices({
       {options.slice(0, layout.positions.length).map((option, i) => {
         const order = selected.indexOf(option.id);
         const isSelected = order !== -1;
-        const disabled = full && !isSelected;
+        const disabled = !single && full && !isSelected;
         return (
           <div
             key={option.id}
@@ -188,8 +198,8 @@ export function BubbleChoices({
                 className="te-bubble-float size-full"
                 style={
                   {
-                    "--float-duration": `${FLOATS[i].duration}s`,
-                    "--float-delay": `${FLOATS[i].delay}s`,
+                    "--float-duration": `${FLOATS[i % FLOATS.length].duration}s`,
+                    "--float-delay": `${FLOATS[i % FLOATS.length].delay}s`,
                   } as React.CSSProperties
                 }
               >
@@ -220,13 +230,17 @@ export function BubbleChoices({
                         aria-hidden
                         className="te-bubble-ring pointer-events-none absolute inset-0 rounded-full border-2 border-[#4fa3c4]"
                       />
-                      {/* 選取順序：1 = 第一反應 */}
-                      <span
-                        aria-label={`Choice ${order + 1}`}
-                        className="absolute right-[8%] top-[8%] flex size-5 items-center justify-center rounded-full bg-white text-[10px] font-black text-[#4fa3c4] shadow-sm sm:size-6 sm:text-xs"
-                      >
-                        {order + 1}
-                      </span>
+                      {!single && (
+                        <>
+                          {/* 選取順序：1 = 第一反應 */}
+                          <span
+                            aria-label={`Choice ${order + 1}`}
+                            className="absolute right-[8%] top-[8%] flex size-5 items-center justify-center rounded-full bg-white text-[10px] font-black text-[#4fa3c4] shadow-sm sm:size-6 sm:text-xs"
+                          >
+                            {order + 1}
+                          </span>
+                        </>
+                      )}
                     </>
                   )}
                 </button>

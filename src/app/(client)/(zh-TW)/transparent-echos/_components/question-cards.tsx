@@ -8,56 +8,46 @@ import { StepSlider, StepSliderReadout } from "./step-slider";
 const SLIDER_STEPS = 5;
 /** 泡泡題最多可選幾個（第二題、第三題） */
 const MAX_SOUND_RESPONSES = 2;
-const MAX_SOUND_ACTIONS = 3;
+/** 第三題是單選 */
+const MAX_SOUND_ACTIONS = 1;
 /** 翻頁動畫時間（ms） */
 const FLIP_DURATION = 900;
 /** 進出確認頁的淡入淡出時間（ms） */
 const FADE_DURATION = 600;
 
-/** 卡片頂端常駐的流程：目前所在的那一步會明顯，其他略暗 */
-const STAGES = ["Environment", "Sound", "Action"] as const;
+/** 卡片頂端常駐的流程列：目前所在的那一步文字較深、色塊停在它下方 */
+const STAGES = ["Environment", "Reaction", "Action"] as const;
+/** 流程列的色塊寬度，佔單一步驟欄寬的比例 */
+const STAGE_PILL_RATIO = 0.6;
 
 /** 第一道題目：每一列是一組相對的感受，滑桿左端是 min、右端是 max */
 const ENVIRONMENT_SCALES = [
   { id: "temperature", category: "Temperature", min: "Cold", max: "Warm" },
   { id: "humidity", category: "Humidity", min: "Dry", max: "Humid" },
-  {
-    id: "airMovement",
-    category: "Air movement",
-    min: "Still air",
-    max: "Moving air",
-  },
-  {
-    id: "airStrength",
-    category: "Air movement",
-    min: "Slight",
-    max: "Strong",
-  },
-  {
-    id: "soundDensity",
-    category: "Sound density",
-    min: "Few separate",
-    max: "Many overlapping",
-  },
+  { id: "air", category: "Air", min: "Still", max: "Moving" },
+  { id: "weather", category: "Weather", min: "Stable", max: "Changeable" },
+  { id: "sound", category: "Sound", min: "Quiet", max: "Noisy" },
 ] as const;
 
 type ScaleId = (typeof ENVIRONMENT_SCALES)[number]["id"];
 
 /** 第二道題目：聽到來源不明的聲音時的反應 */
 const SOUND_RESPONSES: BubbleOption[] = [
-  { id: "closer", label: "I want to get closer." },
-  { id: "listen", label: "I stop and listen." },
-  { id: "locate", label: "I try to locate it." },
-  { id: "alert", label: "I become more alert." },
-  { id: "curious", label: "I feel curious." },
+  { id: "notice", label: "I notice it." },
+  { id: "pause", label: "I pause." },
+  { id: "source", label: "I look for its source." },
+  { id: "alert", label: "I become alert." },
+  { id: "curious", label: "I become curious." },
 ];
 
 /** 第三道題目：會怎麼讓這個物件發出聲音 */
 const SOUND_ACTIONS: BubbleOption[] = [
-  { id: "strike", label: "Strike it or let something collide with it." },
-  { id: "rub", label: "Rub or scrape it." },
-  { id: "pluck", label: "Pluck or flick part of it." },
-  { id: "shake", label: "Shake it." },
+  { id: "strike", label: "Strike it." },
+  { id: "rub", label: "Rub it." },
+  { id: "roll", label: "Roll it." },
+  { id: "blow", label: "Blow through it." },
+  { id: "pour", label: "Pour something over it." },
+  { id: "another", label: "Another way…" },
 ];
 
 /** 預設停在正中間（0-based，5 格的中間是 2） */
@@ -94,7 +84,7 @@ export function QuestionCards() {
     <Card
       key="environment"
       title="What kind of environment taught you how to listen?"
-      subtitle="Think of a place that shaped the way you listen. How did that environment feel to you?"
+      subtitle="What did that environment feel like?"
     >
       <ul className="flex flex-col gap-4 sm:gap-6">
         {ENVIRONMENT_SCALES.map((scale) => (
@@ -102,7 +92,7 @@ export function QuestionCards() {
             <p className="mb-1.5 text-center text-[10px] font-black uppercase tracking-[0.3em] text-neutral-400">
               {scale.category}
             </p>
-            <div className="grid grid-cols-2 items-center gap-x-6 gap-y-2 text-sm font-semibold sm:grid-cols-[9rem_1fr_9rem]">
+            <div className="grid grid-cols-2 items-center gap-x-6 gap-y-2 text-xs font-bold uppercase tracking-[0.15em] sm:grid-cols-[8rem_1fr_8rem] sm:text-sm">
               <span className="sm:text-right">{scale.min}</span>
               <span className="text-right sm:order-3 sm:text-left">
                 {scale.max}
@@ -141,20 +131,31 @@ export function QuestionCards() {
 
     <Card
       key="action"
-      title="How would you make—or let—this object sound?"
-      subtitle="Imagine that the object is still silent. Choose the first action you would try, then add any others. You may activate it yourself or leave it to its surroundings."
+      title="How would you make this object produce sound?"
+      subtitle="The object is silent. Choose one way to make it sound."
     >
       <BubbleChoices
         options={SOUND_ACTIONS}
         selected={soundActions}
         onChange={setSoundActions}
         max={MAX_SOUND_ACTIONS}
+        center={
+          // TODO: 之後換成依作答暫時生成的物件，目前先用問號代替
+          <div
+            role="img"
+            aria-label="Unknown object"
+            className="flex size-[clamp(4.5rem,20vmin,7rem)] items-center justify-center rounded-full bg-linear-to-br from-[#4fa3c4] to-[#93dfc0] text-2xl text-white shadow-[0_10px_24px_rgba(79,163,196,0.4)] sm:text-4xl"
+          >
+            <i aria-hidden className="fa-solid fa-question" />
+          </div>
+        }
       />
     </Card>,
   ];
 
   /** 泡泡題才顯示「已選 / 上限」 */
-  const counter =
+  /** 泡泡題目前選了幾個（第一題是滑桿，沒有這個數字） */
+  const chosenCount =
     current === 1
       ? soundResponses.length
       : current === 2
@@ -162,7 +163,7 @@ export function QuestionCards() {
         : null;
 
   /** 泡泡題至少要選一個才能往下 */
-  const canProceed = counter === null || counter > 0;
+  const canProceed = chosenCount === null || chosenCount > 0;
 
   const reviewIndex = cards.length;
   const lastQuestion = cards.length - 1;
@@ -178,27 +179,43 @@ export function QuestionCards() {
 
   return (
     <div className="absolute inset-0 flex flex-col items-center justify-center text-neutral-700">
-      {/* 流程列：固定不翻，只切換明暗 */}
-      <ol className="relative z-10 mb-6 flex items-center justify-center gap-3 px-6 text-[10px] font-black uppercase tracking-[0.25em] sm:mb-10 sm:text-xs">
-        {STAGES.map((stage, i) => (
-          <li
-            key={stage}
-            aria-current={i === current ? "step" : undefined}
-            className={`flex items-center gap-3 transition-colors duration-500 ${
-              i === current ? "text-neutral-800" : "text-neutral-400"
-            }`}
-          >
-            {i > 0 && (
-              <span aria-hidden className="text-neutral-400">
-                →
-              </span>
-            )}
-            <span>
-              {i + 1} {stage}
-            </span>
-          </li>
-        ))}
-      </ol>
+      {/* 流程列：固定不翻。上排是步驟名稱，下排軌道裡的色塊滑到目前步驟的正下方 */}
+      <div className="relative z-10 mb-6 w-full max-w-md px-6 sm:mb-10">
+        <ol className="mb-2.5 grid grid-cols-3 text-center text-[10px] font-semibold uppercase tracking-[0.25em] sm:text-xs">
+          {STAGES.map((stage, i) => (
+            <li
+              key={stage}
+              aria-current={i === current ? "step" : undefined}
+              className={`transition-colors duration-500 ${
+                i === current ? "text-neutral-800" : "text-neutral-400"
+              }`}
+            >
+              {stage}
+            </li>
+          ))}
+        </ol>
+        <div
+          aria-hidden
+          className="relative h-5 rounded-full bg-white shadow-[0_6px_14px_rgba(0,0,0,0.12)]"
+        >
+          <div className="absolute inset-[5px] rounded-full bg-[#e4e4ea] shadow-[inset_0_1px_3px_rgba(0,0,0,0.18)]">
+            <div
+              className="absolute inset-y-0 rounded-full bg-linear-to-r from-[#4fa3c4] to-[#93dfc0] shadow-[0_3px_8px_rgba(79,163,196,0.45)] motion-reduce:transition-none"
+              style={{
+                // 題目進行中：色塊佔該步驟欄寬的 60%、置中；到確認頁時填滿整條，表示三題都完成
+                left: onReview
+                  ? "0%"
+                  : `${((current + (1 - STAGE_PILL_RATIO) / 2) / STAGES.length) * 100}%`,
+                width: onReview
+                  ? "100%"
+                  : `${(STAGE_PILL_RATIO / STAGES.length) * 100}%`,
+                transition:
+                  "left 600ms cubic-bezier(0.65, 0, 0.35, 1), width 600ms cubic-bezier(0.65, 0, 0.35, 1)",
+              }}
+            />
+          </div>
+        </div>
+      </div>
 
       {/* 題目卡：全部疊在同一格，高度取最高的那張 */}
       <div className="grid w-full [perspective:2400px]">
@@ -242,7 +259,7 @@ export function QuestionCards() {
                 {ENVIRONMENT_SCALES.map((scale) => (
                   <li
                     key={scale.id}
-                    className="grid grid-cols-[5.5rem_1fr_7.5rem] items-center gap-3 text-left text-xs font-semibold sm:grid-cols-[7rem_14rem_1fr] sm:gap-4 sm:text-sm"
+                    className="grid grid-cols-[5.5rem_1fr_7.5rem] items-center gap-3 text-left text-xs font-bold uppercase tracking-[0.15em] sm:grid-cols-[7rem_14rem_1fr] sm:gap-4 sm:text-sm"
                   >
                     <span>{scale.min}</span>
                     <StepSliderReadout
@@ -256,12 +273,16 @@ export function QuestionCards() {
               </ul>
             </ReviewSection>
 
-            <ReviewSection index={2} title="Sound">
+            <ReviewSection index={2} title="Reaction">
               <ChoiceList options={SOUND_RESPONSES} selected={soundResponses} />
             </ReviewSection>
 
             <ReviewSection index={3} title="Action">
-              <ChoiceList options={SOUND_ACTIONS} selected={soundActions} />
+              <ChoiceList
+                options={SOUND_ACTIONS}
+                selected={soundActions}
+                numbered={false}
+              />
             </ReviewSection>
           </div>
         </div>
@@ -281,10 +302,10 @@ export function QuestionCards() {
           )}
         </div>
         <div className="justify-self-center">
-          {counter !== null && (
+          {/* 只有複選題需要顯示「已選 / 上限」 */}
+          {current === 1 && (
             <span className="text-[10px] font-black uppercase tracking-[0.25em] text-neutral-400">
-              {counter} /{" "}
-              {current === 1 ? MAX_SOUND_RESPONSES : MAX_SOUND_ACTIONS}
+              {soundResponses.length} / {MAX_SOUND_RESPONSES}
             </span>
           )}
         </div>
@@ -363,9 +384,12 @@ function ReviewSection({
 function ChoiceList({
   options,
   selected,
+  numbered = true,
 }: {
   options: readonly BubbleOption[];
   selected: readonly string[];
+  /** 複選題顯示點選順序；單選題不需要 */
+  numbered?: boolean;
 }) {
   const chosen = selected.flatMap(
     (id) => options.find((o) => o.id === id) ?? [],
@@ -377,11 +401,15 @@ function ChoiceList({
       {chosen.map((option, order) => (
         <li
           key={option.id}
-          className="flex items-center gap-2 rounded-full bg-linear-to-r from-[#4fa3c4] to-[#93dfc0] py-1.5 pl-1.5 pr-4 text-white shadow-[0_4px_10px_rgba(79,163,196,0.3)]"
+          className={`flex items-center gap-2 rounded-full bg-linear-to-r from-[#4fa3c4] to-[#93dfc0] py-1.5 pr-4 text-white shadow-[0_4px_10px_rgba(79,163,196,0.3)] ${
+            numbered ? "pl-1.5" : "pl-4"
+          }`}
         >
-          <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-white text-[10px] font-black text-[#4fa3c4]">
-            {order + 1}
-          </span>
+          {numbered && (
+            <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-white text-[10px] font-black text-[#4fa3c4]">
+              {order + 1}
+            </span>
+          )}
           <span>{option.label}</span>
         </li>
       ))}
