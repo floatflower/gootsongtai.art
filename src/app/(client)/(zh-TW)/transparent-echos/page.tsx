@@ -4,32 +4,34 @@ import { FluidBackground } from "./_components/fluid-background";
 import { QuestionCards } from "./_components/question-cards";
 import { routes } from "@/lib/routes";
 
+const DESCRIPTION =
+  "Transparent Echoes — Gôo tsong-tāi. After arriving in the Netherlands, I began noticing everyday sounds that were familiar to people living here but unfamiliar and surprising to me.";
+const OG_IMAGE = "https://gootsongtai.art/images/transparent-echos/og.jpg";
+
 export const metadata: Metadata = {
   title: "Transparent Echoes | Gôo tsong-tāi",
-  description:
-    "《偶像轉生計劃 Idoruru》——吳宗岱聯合展覽，探討擬社會互動（Parasocial Interaction）與媒介對當代身分認同的影響。2025，臺中。",
+  description: DESCRIPTION,
   openGraph: {
     title: "Transparent Echoes | Gôo tsong-tāi",
-    description:
-      "《偶像轉生計劃 Idoruru》——吳宗岱聯合展覽，探討擬社會互動（Parasocial Interaction）與媒介對當代身分認同的影響。2025，臺中。",
+    description: DESCRIPTION,
     url: "https://gootsongtai.art/transparent-echos",
     siteName: "Gôo tsong-tāi",
     locale: "en_US",
     type: "website",
     images: [
       {
-        url: "https://gootsongtai.art/images/idoruru/cover.avif",
-        width: 1600,
-        alt: "偶像轉生計劃 Idoruru",
+        url: OG_IMAGE,
+        width: 1200,
+        height: 630,
+        alt: "Transparent Echoes",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
     title: "Transparent Echoes | Gôo tsong-tāi",
-    description:
-      "《偶像轉生計劃 Idoruru》——吳宗岱聯合展覽，探討擬社會互動（Parasocial Interaction）與媒介對當代身分認同的影響。2025，臺中。",
-    images: ["https://gootsongtai.art/images/idoruru/cover.avif"],
+    description: DESCRIPTION,
+    images: [OG_IMAGE],
   },
   alternates: {
     canonical: "https://gootsongtai.art/transparent-echos",
